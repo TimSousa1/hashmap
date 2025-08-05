@@ -50,8 +50,9 @@ hashm create_hashm(uint64_t size, uint64_t (*t_hash) (char *)) {
 void *get_element_hm(hashm hashmap, char *key) {
     uint64_t hash = hashmap.t_hash(key) % hashmap.size;
     hashm_node *cur = hashmap.list+hash;
+    hashm_node *it = NULL;
 
-    for (hashm_node *it = cur; it; it = it->next) {
+    for (it = cur; it; it = it->next) {
         if (!it->key) return NULL;
         if (strcmp(key, it->key) == 0) {
             return it->data;
@@ -61,9 +62,11 @@ void *get_element_hm(hashm hashmap, char *key) {
 }
 
 void destroy_hashm(hashm hashmap) {
-    for (uint64_t i = 0; i < hashmap.size; i++) {
+    uint64_t i = 0;
+    for (; i < hashmap.size; i++) {
         hashm_node *next = NULL;
-        for (hashm_node *it = hashmap.list+i; it; it = next) {
+        hashm_node *it = hashmap.list+i;
+        for (; it; it = next) {
             free(it->key);
             free(it->data);
             next = it->next;
@@ -76,11 +79,11 @@ void destroy_hashm(hashm hashmap) {
 int32_t rm_element_hm(hashm hashmap, char *key) {
     uint64_t hash = hashmap.t_hash(key) % hashmap.size;
     hashm_node *cur = hashmap.list+hash;
+    hashm_node *it = NULL;
+    hashm_node *last = NULL;
 
     if (!cur->key) return 0;
 
-    hashm_node *it = NULL;
-    hashm_node *last = NULL;
     for (it = cur; it; it = it->next) {
         if (strcmp(it->key, key) == 0) {
             free(it->key);
@@ -113,6 +116,9 @@ int32_t add_element_hm(hashm hashmap, char *key, void *data, uint64_t data_size)
     uint64_t hash = hashmap.t_hash(key) % hashmap.size;
 
     hashm_node *cur = hashmap.list+hash;
+    hashm_node *it = NULL;
+    hashm_node *last = NULL;
+
     if (!cur->key) {      /* it's the first element!*/
         cur->data = malloc(data_size);
         if (!cur->data) return -2;
@@ -128,8 +134,6 @@ int32_t add_element_hm(hashm hashmap, char *key, void *data, uint64_t data_size)
         return 0;
     }
 
-    hashm_node *it = NULL;
-    hashm_node *last = NULL;
     for (it = cur; it; it = it->next) {
         last = it;
         if (strcmp(it->key, key) == 0) {
