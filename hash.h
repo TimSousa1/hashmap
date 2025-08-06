@@ -14,16 +14,18 @@ typedef struct _node{
 
 typedef struct hashm {
     hashm_node *list;
-    uint64_t size;
-    uint64_t (*t_hash) (char *);
+      uint64_t  size;
+      uint64_t (*t_hash)         (char *key);
+          void (*free_node_data) (void *data);
 } hashm;
 
 uint64_t          t_hash(char *key);
-   hashm    create_hashm(uint64_t size, uint64_t (*t_hash) (char *));
-    void* get_element_hm(hashm, char *key);
+   hashm    create_hashm(const uint64_t size, uint64_t (*t_hash) (char *), void (*free_node_data) (void *data));
+    void *get_element_hm(hashm, char *key);
     void   destroy_hashm(hashm);
  int32_t   rm_element_hm(hashm, char *key);
  int32_t  add_element_hm(hashm, char *key, void *data, uint64_t data_size);
+    void  free_node_data(void *data);
 
 
 #ifdef T_HASHM_IMPL
@@ -37,12 +39,20 @@ uint64_t t_hash(char *key) {
     return hash;
 }
 
-hashm create_hashm(uint64_t size, uint64_t (*t_hash) (char *)) {
+void free_node_data(void *data) {
+    return;
+}
+
+hashm create_hashm(const uint64_t size, uint64_t (*hash_func) (char *), void (*free_node) (void *data)) {
     hashm hm = {0};
 
     hm.list = (hashm_node*) calloc(size, sizeof(hashm_node));
     hm.size = size;
-    hm.t_hash = t_hash;
+    hm.t_hash = hash_func;
+    hm.free_node_data = free_node;
+
+    if (!hm.t_hash) hm.t_hash = t_hash;
+    if (!hm.free_node_data) hm.free_node_data = free_node_data;
 
     return hm;
 }
@@ -68,6 +78,7 @@ void destroy_hashm(hashm hashmap) {
         hashm_node *it = hashmap.list+i;
         for (; it; it = next) {
             free(it->key);
+            hashmap.free_node_data(it->data);
             free(it->data);
             next = it->next;
             if (it != hashmap.list+i) free(it);
@@ -87,6 +98,7 @@ int32_t rm_element_hm(hashm hashmap, char *key) {
     for (it = cur; it; it = it->next) {
         if (strcmp(it->key, key) == 0) {
             free(it->key);
+            hashmap.free_node_data(it->data);
             free(it->data);
 
             it->key = NULL;
@@ -142,6 +154,7 @@ int32_t add_element_hm(hashm hashmap, char *key, void *data, uint64_t data_size)
                 memcpy(it->data, data, data_size);
             }
             else {
+                hashmap.free_node_data(it->data);
                 free(it->data);
                 it->data = malloc(data_size);
                 if (!it->data) return -2;

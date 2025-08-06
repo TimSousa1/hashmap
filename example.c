@@ -1,7 +1,13 @@
+#include <string.h>
 #define T_HASHM_IMPL
 #include "hash.h"
 #include <stdio.h>
 #include <stdint.h>
+
+struct data {
+    int count;
+    char *example_data;
+};
 
 void print_nodehm(hashm_node *node) {
     if (!node) return;
@@ -9,7 +15,8 @@ void print_nodehm(hashm_node *node) {
         printf("\tnull\n");
         return;
     }
-    printf("\t%s: %d\n", node->key, *(int*) node->data);
+    struct data *data = (struct data *) node->data;
+    printf("\t%s: %d, %s\n", node->key, data->count, data->example_data);
 }
 
 void print_hm(hashm hm) {
@@ -20,6 +27,12 @@ void print_hm(hashm hm) {
         }
     }
     printf("\n\n\n");
+}
+
+
+void free_data(void *raw_data) {
+    struct data *data = (struct data *) raw_data;
+    free(data->example_data);
 }
 
 
@@ -38,17 +51,26 @@ int main(int argc, char **argv) {
         return -1;
     }
 
-    hashm hashmap = create_hashm(512, t_hash);
+    /* use default hashing and freeing */
+    hashm hashmap = create_hashm(15, NULL, free_data);
+
+    char *example_data = "example";
+    int example_sz = strlen(example_data)+1;
 
     char buf[128] = {0};
     while (fscanf(file, "%s", buf) != EOF) {
-        int *data = get_element_hm(hashmap, buf);
+        struct data *data = get_element_hm(hashmap, buf);
         if (!data) {
-            int val = 1;
-            add_element_hm(hashmap, buf, &val, sizeof(int));
+            struct data new_data = {0};
+            new_data.count = 1;
+            new_data.example_data = calloc(example_sz, sizeof(char));
+            strncpy(new_data.example_data, example_data, example_sz);
+
+            add_element_hm(hashmap, buf, &new_data, sizeof(struct data));
+
             continue;
         }
-        *data = *data+1;
+        data->count++;
     }
 
     print_hm(hashmap);
